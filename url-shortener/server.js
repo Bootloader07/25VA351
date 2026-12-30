@@ -1,19 +1,34 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const path = require('path');
 const Url = require('./models/Url');
 
 const app = express();
-const PORT = 3000;
+app.set('trust proxy', 1);
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
 
-// connect to local MongoDB
-mongoose.connect('mongodb://127.0.0.1:27017/urlShortener')
-  .then(() => console.log('Connected to MongoDB'))
-  .catch((err) => console.log('DB Error:', err));
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/urlShortener';
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+  await mongoose.connect(MONGO_URI);
+  console.log('Connected to MongoDB');
+}
 
-// generate random 6-character code
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    console.log('DB Error:', err);
+    res.status(500).json({ error: 'Database connection failed' });
+  }
+});
+
 function generateCode() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let code = '';
@@ -24,7 +39,6 @@ function generateCode() {
   return code;
 }
 
-// POST /shorten - create a new short URL
 app.post('/shorten', async (req, res) => {
   const { originalURL } = req.body;
 
@@ -35,8 +49,6 @@ app.post('/shorten', async (req, res) => {
   try {
     let shortCode = generateCode();
     let existing = await Url.findOne({ shortCode });
-
-    // regenerate if code already exists
     while (existing) {
       shortCode = generateCode();
       existing = await Url.findOne({ shortCode });
@@ -51,14 +63,14 @@ app.post('/shorten', async (req, res) => {
 
     res.status(201).json({
       shortCode: newUrl.shortCode,
-      shortURL: `http://localhost:${PORT}/${newUrl.shortCode}`,
+      shortURL: `${req.protocol}://${req.get('host')}/${newUrl.shortCode}`,
       originalURL: newUrl.originalURL
     });
   } catch (err) {
     res.status(500).json({ error: 'Server error' });
   }
 });
-// GET /api/urls - get all shortened URLs (newest first)
+
 app.get('/api/urls', async (req, res) => {
   try {
     const urls = await Url.find().sort({ createdAt: -1 });
@@ -68,7 +80,6 @@ app.get('/api/urls', async (req, res) => {
   }
 });
 
-// DELETE /api/urls/:id - delete a URL
 app.delete('/api/urls/:id', async (req, res) => {
   try {
     await Url.findByIdAndDelete(req.params.id);
@@ -77,7 +88,7 @@ app.delete('/api/urls/:id', async (req, res) => {
     res.status(500).json({ error: 'Server error' });
   }
 });
-// GET /:shortCode - redirect to original URL
+
 app.get('/:shortCode', async (req, res) => {
   try {
     const urlData = await Url.findOne({ shortCode: req.params.shortCode });
@@ -95,6 +106,10 @@ app.get('/:shortCode', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
