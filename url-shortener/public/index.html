@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>URL Shortener</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header-row">
+      <h1>URL Shortener</h1>
+      <a href="analytics.html" class="all-links-btn">All Links</a>
+    </div>
+    <p class="subtitle">Paste a long link to get a short one.</p>
+
+    <form id="urlForm">
+      <input type="text" id="urlInput" placeholder="https://example.com/very-long-url" required>
+      <button type="submit">Shorten</button>
+    </form>
+
+    <p id="errorMsg" class="error"></p>
+
+    <div id="resultBox" class="result hidden">
+      <a id="shortLink" href="#" target="_blank"></a>
+      <button id="copyBtn" type="button">Copy</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
