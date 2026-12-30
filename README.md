@@ -40,6 +40,8 @@ This repository contains all coursework, lab experiments, assignments, practical
 
 ## Mini Project: URL Shortener (`url-shortener/`)
 
+LIVE LINK: url-shortener-silk-zeta.vercel.app
+
 A simple full-stack URL Shortener web app built with HTML, CSS, JavaScript, Node.js, Express, and MongoDB.
 
 ### Features
